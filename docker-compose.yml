@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - ARBITRATION_MODE=${ARBITRATION_MODE:-mock}
+      - ACCURACY_PROVIDER=${ACCURACY_PROVIDER:-openai}
+      - LOGIC_PROVIDER=${LOGIC_PROVIDER:-anthropic}
+      - COMPLETENESS_PROVIDER=${COMPLETENESS_PROVIDER:-ollama}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OLLAMA_BASE_URL=http://ollama:11434/v1
+      - ARBITRATION_DB_PATH=/data/arbitration.db
+    volumes:
+      - arbitration_data:/data
+    depends_on:
+      - ollama
+
+  ui:
+    build: .
+    command: ["streamlit", "run", "ui/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    ports:
+      - "8501:8501"
+    environment:
+      - ARBITRATION_MODE=${ARBITRATION_MODE:-mock}
+      - ACCURACY_PROVIDER=${ACCURACY_PROVIDER:-openai}
+      - LOGIC_PROVIDER=${LOGIC_PROVIDER:-anthropic}
+      - COMPLETENESS_PROVIDER=${COMPLETENESS_PROVIDER:-ollama}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OLLAMA_BASE_URL=http://ollama:11434/v1
+      - ARBITRATION_DB_PATH=/data/arbitration.db
+    volumes:
+      - arbitration_data:/data
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+
+volumes:
+  arbitration_data:
+  ollama_models:
