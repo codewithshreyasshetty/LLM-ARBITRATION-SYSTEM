@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM Arbitration System — by SHREYAS A SHETTY</title><meta name="description" content="A multi-agent pipeline that routes any LLM-generated output to three independent critic models — accuracy, logic and completeness — detects where they disagree, and has an adjudicator resolve those disagreements into a single confidence-scored verdict.">
+<style>:root{--accent:#c9a7ff;--accent2:#f5c86b;--glow1:#8b5cff44;--glow2:#f5c86b33;--bg1:#150b2e;--bg2:#070a14}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#f4f6fb;background:#070a14;overflow-x:hidden}
+a{color:inherit}.bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(900px 500px at 15% -5%,var(--glow1),transparent 60%),radial-gradient(800px 500px at 90% 10%,var(--glow2),transparent 60%),linear-gradient(160deg,var(--bg1),var(--bg2) 70%)}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;z-index:-1;animation:float 11s ease-in-out infinite alternate}
+.orb.a{width:340px;height:340px;background:var(--accent);top:-80px;right:8%}.orb.b{width:260px;height:260px;background:var(--accent2);bottom:-60px;left:4%;animation-delay:-5s}
+@keyframes float{from{transform:translateY(0) scale(1)}to{transform:translateY(46px) scale(1.12)}}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes shine{to{background-position:200% center}}
+@keyframes dash{to{stroke-dashoffset:-40}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.14);opacity:1}}
+@keyframes scan{0%{top:4%}50%{top:92%}100%{top:4%}}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 70px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:22px 0;flex-wrap:wrap}
+.logo{font-weight:900;letter-spacing:.14em;font-size:.82rem}.logo span{color:var(--accent)}
+.navlinks{display:flex;gap:10px;flex-wrap:wrap}.navlinks a{text-decoration:none;font-size:.88rem;padding:9px 15px;border:1px solid #ffffff2a;border-radius:999px;background:#ffffff10;backdrop-filter:blur(8px);transition:.25s}
+.navlinks a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.hero{padding:56px 0 34px;animation:rise .8s ease both;position:relative}
+.eyebrow{display:inline-block;padding:7px 13px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;background:#00000033}
+h1{font-size:clamp(2.5rem,7vw,4.8rem);line-height:1.02;margin:20px 0 16px;letter-spacing:-.02em}
+h1 .grad{background:linear-gradient(90deg,var(--accent),#fff,var(--accent2),var(--accent));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+.lede{font-size:clamp(1.02rem,2.4vw,1.25rem);line-height:1.65;color:#cfd6e8;max-width:760px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{text-decoration:none;font-weight:800;padding:14px 22px;border-radius:14px;transition:.25s;display:inline-block}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0a0d18;box-shadow:0 12px 34px -10px var(--accent)}
+.btn.ghost{border:1px solid #ffffff33;background:#ffffff0d}
+.btn:hover{transform:translateY(-3px)}
+.motif{margin:34px 0 6px;border:1px solid #ffffff1f;border-radius:22px;background:#ffffff08;backdrop-filter:blur(10px);padding:22px;overflow:hidden;position:relative}
+section{margin-top:52px;animation:rise .8s ease both}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);margin:0 0 8px}.sub{color:#aeb8d0;line-height:1.6;max-width:760px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:22px}
+.card{border:1px solid #ffffff1c;border-radius:18px;padding:22px;background:linear-gradient(160deg,#ffffff12,#ffffff05);transition:.3s}
+.card:hover{transform:translateY(-5px);border-color:var(--accent);box-shadow:0 18px 40px -18px var(--accent)}
+.card .ic{font-size:1.7rem}.card h3{margin:12px 0 8px}.card p{color:#bcc5da;line-height:1.6;margin:0;font-size:.95rem}
+.chips{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.chip{padding:8px 14px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff22;font-size:.86rem;font-weight:700}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.flow{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;margin-top:20px}
+.step{flex:1 1 150px;border:1px solid #ffffff1c;border-radius:16px;padding:16px;background:#00000030}
+.step b{color:var(--accent);display:block;margin-bottom:6px}.step span{color:#bcc5da;font-size:.9rem;line-height:1.5}
+.arrow{align-self:center;color:var(--accent);font-weight:900}
+pre{background:#05070f;border:1px solid #ffffff1f;border-radius:16px;padding:18px;overflow:auto;line-height:1.6;font-size:.9rem;color:#d8e2f5}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.demo{border:1.5px solid var(--accent);border-radius:22px;padding:24px;background:linear-gradient(160deg,#ffffff10,#00000035);margin-top:22px;position:relative}
+.demoTag{position:absolute;top:-13px;left:20px;background:var(--accent);color:#0a0d18;font-weight:900;font-size:.72rem;letter-spacing:.1em;padding:5px 12px;border-radius:999px;text-transform:uppercase}
+label{display:block;font-size:.86rem;font-weight:700;color:#cfd6e8;margin:14px 0 6px}
+input,textarea,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #ffffff2c;background:#05070fcc;color:#fff;font:inherit}
+input:focus,textarea:focus{outline:2px solid var(--accent)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+button.act{margin-top:18px;border:0;cursor:pointer;font-weight:900;padding:13px 22px;border-radius:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0a0d18;transition:.25s}
+button.act:hover{transform:translateY(-2px)}
+.pill{cursor:pointer;border:1px solid #ffffff30;background:#ffffff0d;color:#fff;padding:9px 16px;border-radius:999px;font-weight:800;transition:.2s}
+.pill.on{background:var(--accent);color:#0a0d18;border-color:var(--accent)}
+.result{margin-top:18px;border-radius:14px;padding:16px;background:#05070fb8;border:1px dashed var(--accent);line-height:1.65;min-height:56px}
+.big{font-size:1.9rem;font-weight:900;color:var(--accent)}
+.note{border-left:4px solid var(--accent2);padding:14px 18px;background:#ffffff08;border-radius:0 14px 14px 0;color:#cfd6e8;line-height:1.65;margin-top:24px}
+footer{margin-top:64px;padding-top:26px;border-top:1px solid #ffffff1c;color:#98a3bd;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;line-height:1.6}
+footer a{color:var(--accent);text-decoration:none;font-weight:800}
+.meter{height:14px;border-radius:999px;background:#ffffff18;overflow:hidden;margin-top:10px}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:width .7s ease}
+@media(max-width:640px){.hero{padding-top:34px}.arrow{transform:rotate(90deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="bg"></div><div class="orb a"></div><div class="orb b"></div>
+<div class="wrap">
+<nav><div class="logo">SHREYAS <span>A SHETTY</span></div><div class="navlinks">
+<a href="#demo">Try the demo</a><a href="#how">How it works</a><a href="https://github.com/codewithshreyasshetty/LLM-ARBITRATION-SYSTEM" target="_blank" rel="noopener">GitHub repo ↗</a><a href="https://codewithshreyasshetty.github.io/shreyas-portfolio/" target="_blank" rel="noopener">Portfolio ↗</a></div></nav>
+<header class="hero"><span class="eyebrow">⚖️ Multi-agent · LangGraph</span><h1>AI models,<br><span class="grad">auditing each other.</span></h1><p class="lede">A multi-agent pipeline that routes any LLM-generated output to three independent critic models — accuracy, logic and completeness — detects where they disagree, and has an adjudicator resolve those disagreements into a single confidence-scored verdict.</p>
+<div class="cta"><a class="btn primary" href="https://github.com/codewithshreyasshetty/LLM-ARBITRATION-SYSTEM" target="_blank" rel="noopener">View source on GitHub</a><a class="btn ghost" href="#demo">Play with the browser demo ↓</a></div>
+<div class="motif" aria-hidden="true"><div style="text-align:center;padding:6px 0 2px">
+<div style="font-size:3.2rem;display:inline-block;animation:sway 4s ease-in-out infinite;transform-origin:top center">⚖️</div>
+<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+<span class="chip">🎯 Accuracy critic</span><span class="chip">🧩 Logic critic</span><span class="chip">🧭 Completeness critic</span><span class="chip" style="border-color:var(--accent);color:var(--accent)">👨‍⚖️ Adjudicator</span></div>
+<p style="color:#aeb8d0;margin:14px auto 4px;max-width:640px;line-height:1.6">“I built a system where AI models audit each other's work.” — each critic runs on a different model, so they don't share the same blind spots.</p></div></div></header>
+
+<section><h2>What it does</h2><p class="sub">Summarised truthfully from the repository's own README and file listing — no invented metrics.</p>
+<div class="grid"><article class="card"><div class="ic">🎯🧩🧭</div><h3>Three independent critics</h3><p>Accuracy, logic and completeness critics each run on a different provider by default (OpenAI / Anthropic / local Ollama), so disagreements surface real blind spots.</p></article><article class="card"><div class="ic">⚡</div><h3>Disagreement detection</h3><p>Flags score gaps, severity gaps and unique issues only one critic caught — then a conditional edge short-circuits clean passes or routes to adjudication.</p></article><article class="card"><div class="ic">📜</div><h3>Evidence-backed verdicts</h3><p>Confirmed issues are split from dismissed flags with reasoning, stored in a SQLite audit trail with per-critic analytics and overrule rates.</p></article></div></section>
+
+<section id="demo"><h2>Interactive demo</h2><p class="sub">A small in-browser illustration of the core idea. It runs entirely on this page — nothing is sent anywhere.</p>
+<div class="demo"><span class="demoTag">Browser demo</span><p style="margin-top:6px;color:#cfd6e8;line-height:1.6">Seat the court yourself: set each critic's score (1–5) for a sample answer and watch the arbitration logic — agreement short-circuits to a pass, a big score gap sends it to the adjudicator.</p>
+<div class="row">
+<div><label>🎯 Accuracy critic: <span id="aV">5</span>/5</label><input id="aS" type="range" min="1" max="5" value="5"></div>
+<div><label>🧩 Logic critic: <span id="lV">4</span>/5</label><input id="lS" type="range" min="1" max="5" value="4"></div>
+<div><label>🧭 Completeness critic: <span id="cV">2</span>/5</label><input id="cS" type="range" min="1" max="5" value="2"></div></div>
+<button class="act" id="arb">⚖️ Arbitrate</button><div class="result" id="arbOut"></div></div></section>
+
+<section id="how"><h2>Architecture &amp; how to run</h2><div class="flow"><div class="step"><b>Fan-out</b><span>3 critics in parallel</span></div><span class="arrow">→</span><div class="step"><b>Collect</b><span>Graceful degradation on failure</span></div><span class="arrow">→</span><div class="step"><b>Detect</b><span>Score / severity / unique-issue gaps</span></div><span class="arrow">→</span><div class="step"><b>Adjudicate</b><span>Resolve, don't average</span></div><span class="arrow">→</span><div class="step"><b>Verdict</b><span>Confidence-scored + stored</span></div></div>
+<pre><code>pip install -r requirements.txt
+cp .env.example .env        # mock mode by default — no API keys needed
+uvicorn app.api:app --reload
+streamlit run ui/streamlit_app.py   # Verdict Explorer UI
+pytest tests/ -v</code></pre>
+<h2 style="margin-top:36px">Tech stack</h2><div class="chips"><span class="chip">Python</span><span class="chip">LangGraph</span><span class="chip">FastAPI</span><span class="chip">Pydantic</span><span class="chip">instructor</span><span class="chip">OpenAI / Anthropic / Ollama</span><span class="chip">Streamlit (Verdict Explorer)</span><span class="chip">SQLite</span><span class="chip">Docker Compose</span><span class="chip">pytest</span></div>
+<div class="note"><strong>Honest note:</strong> The full pipeline is a backend service (FastAPI + Streamlit UI); it ships in mock mode so it can be demoed with zero API keys, and live mode needs provider keys and/or a local Ollama. This page is a showcase landing page.</div></section>
+
+<footer><div>Built by <strong style="color:#fff">SHREYAS A SHETTY</strong><br>Showcase landing page — the full project lives in the repo.</div>
+<div><a href="https://github.com/codewithshreyasshetty/LLM-ARBITRATION-SYSTEM" target="_blank" rel="noopener">github.com/codewithshreyasshetty/LLM-ARBITRATION-SYSTEM</a><br><a href="https://codewithshreyasshetty.github.io/shreyas-portfolio/" target="_blank" rel="noopener">Portfolio ↗</a></div></footer>
+</div><script>
+const ids=['aS','lS','cS'];
+ids.forEach(id=>document.getElementById(id).oninput=e=>document.getElementById(id[0]+'V').textContent=e.target.value);
+document.getElementById('arb').onclick=()=>{const s=ids.map(id=>+document.getElementById(id).value);
+const names=['Accuracy','Logic','Completeness'],gap=Math.max(...s)-Math.min(...s),avg=(s.reduce((x,y)=>x+y,0)/3).toFixed(2);
+let verdict,detail;
+if(gap>=2){verdict='👨‍⚖️ Sent to adjudicator';detail=`Score gap of <strong>${gap}</strong> (≥2) = a <em>score_gap</em> disagreement. The adjudicator resolves it explicitly — confirmed issues vs dismissed flags — instead of averaging.`;}
+else if(Math.min(...s)>=4){verdict='✅ Short-circuit pass';detail='All critics clean and in agreement — high-confidence pass, no adjudication needed.';}
+else{verdict='⚠️ Verdict: needs work';detail='Critics broadly agree the answer is weak; issues are reported with evidence-backed callouts.';}
+document.getElementById('arbOut').innerHTML=`<span class="big" style="font-size:1.35rem">${verdict}</span><br>
+Scores — ${names.map((n,i)=>n+' <strong>'+s[i]+'/5</strong>').join(' · ')} · average <strong>${avg}/5</strong><br>${detail}`;};
+document.getElementById('arb').click();</script></body></html>
